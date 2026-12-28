@@ -1,0 +1,293 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 438" width="1120" height="438" role="img" aria-labelledby="svg-title svg-desc">
+  <title id="svg-title">N-Way Mesh Blending Pipeline</title>
+  <desc id="svg-desc">Diagram of the N-way mesh blending algorithm implemented in NWayBlender-Standalone: input meshes with identical topology, tetrahedral frame construction (tetrisation), per-tetrahedron Lie-group/polar parametrisation, weighted transformation blending, and iterative ARAP sparse linear solve with optional energy readout.</desc>
+
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#475569"/>
+    </marker>
+    <marker id="arrow-teal" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#0f766e"/>
+    </marker>
+    <marker id="arrow-blue" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#1d4ed8"/>
+    </marker>
+    <linearGradient id="energy-grad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#2563eb"/>
+      <stop offset="50%" stop-color="#eab308"/>
+      <stop offset="100%" stop-color="#dc2626"/>
+    </linearGradient>
+    <style>
+      .sans { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace; }
+      .math { font-family: "Cambria Math", "STIX Two Math", Georgia, "Times New Roman", serif; font-style: italic; }
+      .math-rm { font-family: "Cambria Math", "STIX Two Math", Georgia, "Times New Roman", serif; font-style: normal; }
+      .stage-box { fill: #f8fafc; stroke: #cbd5e1; stroke-width: 1.2; }
+      .stage-title { font-size: 12.5px; font-weight: 600; fill: #0f172a; }
+      .stage-num { font-size: 10.5px; font-weight: 700; fill: #ffffff; }
+      .body { font-size: 10.8px; fill: #334155; }
+      .muted { font-size: 10px; fill: #64748b; }
+      .code { font-size: 9.8px; fill: #1e293b; }
+      .pill { fill: #ffffff; stroke: #cbd5e1; stroke-width: 0.9; }
+      .pill-active { fill: #eff6ff; stroke: #93c5fd; stroke-width: 0.95; }
+    </style>
+  </defs>
+
+  <!-- White card background (readable on light and dark themes) -->
+  <rect x="0.75" y="0.75" width="1118.5" height="436.5" rx="10" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <text x="26" y="29" class="sans" font-size="15.5" font-weight="600" fill="#0f172a">N-Way Mesh Blending Pipeline</text>
+  <text x="1094" y="28" class="sans" font-size="11" fill="#64748b" text-anchor="end">Kaji (2016) &#183; row-vector convention &#183; src/blender/NWayBlender.cpp</text>
+  <line x1="24" y1="42" x2="1096" y2="42" stroke="#e2e8f0" stroke-width="1"/>
+
+  <!-- ===================== STAGE 1: INPUTS ===================== -->
+  <rect x="24" y="60" width="170" height="240" rx="8" class="stage-box"/>
+  <circle cx="42" cy="79" r="9" fill="#334155"/>
+  <text x="42" y="82.5" class="sans stage-num" text-anchor="middle">1</text>
+  <text x="58" y="83" class="sans stage-title">Input Meshes</text>
+
+  <!-- Base mesh M_0 -->
+  <g transform="translate(58, 102)">
+    <polygon points="10,48 52,8 92,42 54,60" fill="#e2e8f0" stroke="#475569" stroke-width="1.15" stroke-linejoin="round"/>
+    <line x1="52" y1="8" x2="54" y2="60" stroke="#475569" stroke-width="0.9"/>
+    <line x1="10" y1="48" x2="92" y2="42" stroke="#475569" stroke-width="0.7" stroke-dasharray="2.5,2" opacity="0.6"/>
+    <circle cx="10" cy="48" r="2.2" fill="#334155"/>
+    <circle cx="52" cy="8" r="2.2" fill="#334155"/>
+    <circle cx="92" cy="42" r="2.2" fill="#334155"/>
+    <circle cx="54" cy="60" r="2.2" fill="#334155"/>
+  </g>
+  <text x="109" y="177" class="sans muted" text-anchor="middle">Base mesh <tspan class="math" fill="#0f172a" font-size="11.5">M</tspan><tspan class="math-rm" fill="#0f172a" font-size="8.2" dy="2.2">0</tspan><tspan dx="3.5" dy="-2.2">(reference)</tspan></text>
+
+  <!-- Stacked target meshes M_1 .. M_n -->
+  <g transform="translate(50, 192)">
+    <!-- M_3 back -->
+    <polygon points="34,42 74,10 112,34 78,52" fill="#fef3c7" stroke="#b45309" stroke-width="0.95" opacity="0.92" stroke-linejoin="round"/>
+    <!-- M_2 middle -->
+    <polygon points="20,46 58,8 98,38 62,56" fill="#ccfbf1" stroke="#0f766e" stroke-width="1" opacity="0.94" stroke-linejoin="round"/>
+    <!-- M_1 front -->
+    <polygon points="4,48 40,14 82,42 44,58" fill="#dbeafe" stroke="#1d4ed8" stroke-width="1.1" stroke-linejoin="round"/>
+    <line x1="40" y1="14" x2="44" y2="58" stroke="#1d4ed8" stroke-width="0.85"/>
+  </g>
+  <text x="109" y="264" class="sans muted" text-anchor="middle">Targets <tspan class="math" fill="#0f172a" font-size="11.5">M</tspan><tspan class="math-rm" fill="#0f172a" font-size="8.2" dy="2.2">1</tspan><tspan dx="3" dy="-2.2">&#8230;</tspan><tspan class="math" fill="#0f172a" font-size="11.5" dx="3">M</tspan><tspan class="math" fill="#0f172a" font-size="8.2" dy="2.2">n</tspan></text>
+
+  <rect x="38" y="274" width="142" height="18" rx="4" class="pill"/>
+  <text x="109" y="286" class="sans" font-size="9.5" fill="#475569" text-anchor="middle">Identical topology &#183; weights <tspan class="math">w</tspan><tspan class="math" font-size="7.5" dy="2">j</tspan></text>
+
+  <!-- Arrow 1 -> 2 -->
+  <line x1="194" y1="180" x2="219" y2="180" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <!-- ===================== STAGE 2: TETRISATION ===================== -->
+  <rect x="222" y="60" width="188" height="240" rx="8" class="stage-box"/>
+  <circle cx="240" cy="79" r="9" fill="#334155"/>
+  <text x="240" y="82.5" class="sans stage-num" text-anchor="middle">2</text>
+  <text x="256" y="83" class="sans stage-title">Tetrisation</text>
+
+  <!-- Base tetrahedron P_i -->
+  <g transform="translate(234, 108)">
+    <!-- Base triangle p0,p1,p2 -->
+    <polygon points="8,62 64,66 44,44" fill="#e2e8f0" stroke="#334155" stroke-width="1.1" stroke-linejoin="round"/>
+    <!-- Ghost apex c -->
+    <circle cx="38" cy="14" r="3.2" fill="#ffffff" stroke="#1d4ed8" stroke-width="1.4"/>
+    <!-- Edges to ghost apex -->
+    <line x1="8" y1="62" x2="38" y2="14" stroke="#64748b" stroke-width="0.95" stroke-dasharray="3,2"/>
+    <line x1="64" y1="66" x2="38" y2="14" stroke="#64748b" stroke-width="0.95" stroke-dasharray="3,2"/>
+    <line x1="44" y1="44" x2="38" y2="14" stroke="#64748b" stroke-width="0.95" stroke-dasharray="3,2"/>
+    <!-- Normal arrow -->
+    <line x1="38.5" y1="57" x2="38.1" y2="18.5" stroke="#1d4ed8" stroke-width="1.2" marker-end="url(#arrow-blue)"/>
+    <!-- Vertices -->
+    <circle cx="8" cy="62" r="2.2" fill="#334155"/>
+    <circle cx="64" cy="66" r="2.2" fill="#334155"/>
+    <circle cx="44" cy="44" r="2.2" fill="#334155"/>
+    <text x="3" y="75" class="math" font-size="10" fill="#334155">p<tspan class="math-rm" font-size="7.5" dy="2">0</tspan></text>
+    <text x="64" y="77" class="math" font-size="10" fill="#334155">p<tspan class="math-rm" font-size="7.5" dy="2">1</tspan></text>
+    <text x="53" y="47" class="math" font-size="10" fill="#334155">p<tspan class="math-rm" font-size="7.5" dy="2">2</tspan></text>
+    <text x="44" y="13" class="math" font-size="10" fill="#1d4ed8">c</text>
+    <text x="37" y="88" class="math" font-size="11" fill="#0f172a" text-anchor="middle">P<tspan font-size="8" dy="2">i</tspan></text>
+  </g>
+
+  <!-- Relative map arrow P_i -> Q_{j,i} -->
+  <line x1="305" y1="152" x2="328" y2="152" stroke="#1d4ed8" stroke-width="1.3" marker-end="url(#arrow-blue)"/>
+  <text x="316.5" y="144" class="math" font-size="10.5" fill="#1d4ed8" text-anchor="middle">F<tspan font-size="7.5" dy="2">j,i</tspan></text>
+
+  <!-- Target tetrahedron Q_{j,i} -->
+  <g transform="translate(328, 108)">
+    <polygon points="6,64 62,56 38,38" fill="#dbeafe" stroke="#1d4ed8" stroke-width="1.1" stroke-linejoin="round"/>
+    <circle cx="54" cy="14" r="3.2" fill="#ffffff" stroke="#1d4ed8" stroke-width="1.4"/>
+    <line x1="6" y1="64" x2="54" y2="14" stroke="#1d4ed8" stroke-width="0.9" stroke-dasharray="3,2" opacity="0.8"/>
+    <line x1="62" y1="56" x2="54" y2="14" stroke="#1d4ed8" stroke-width="0.9" stroke-dasharray="3,2" opacity="0.8"/>
+    <line x1="38" y1="38" x2="54" y2="14" stroke="#1d4ed8" stroke-width="0.9" stroke-dasharray="3,2" opacity="0.8"/>
+    <circle cx="6" cy="64" r="2.2" fill="#1d4ed8"/>
+    <circle cx="62" cy="56" r="2.2" fill="#1d4ed8"/>
+    <circle cx="38" cy="38" r="2.2" fill="#1d4ed8"/>
+    <text x="36" y="88" class="math" font-size="11" fill="#0f172a" text-anchor="middle">Q<tspan font-size="8" dy="2">j,i</tspan></text>
+  </g>
+
+  <!-- Equation box -->
+  <rect x="232" y="206" width="168" height="24" rx="4" fill="#ffffff" stroke="#cbd5e1" stroke-width="0.9"/>
+  <text x="316" y="221.5" class="math" font-size="9.7" fill="#0f172a" text-anchor="middle">F<tspan font-size="7" dy="2">j,i</tspan><tspan class="math-rm" dx="3" dy="-2">=</tspan><tspan dx="3">P</tspan><tspan font-size="7" dy="2">i</tspan><tspan class="math-rm" font-size="7" dy="-5">&#8722;1</tspan><tspan dx="1" dy="3">Q</tspan><tspan font-size="7" dy="2">j,i</tspan><tspan class="math-rm" font-size="9.1" dx="3" dy="-2">=&#160;pad(</tspan><tspan font-size="9.5">G</tspan><tspan font-size="6.8" dy="2">j,i</tspan><tspan class="math-rm" font-size="9.1" dy="-2">,</tspan><tspan font-size="9.5" dx="2.5">L</tspan><tspan font-size="6.8" dy="2">j,i</tspan><tspan class="math-rm" font-size="9.1" dx="1" dy="-2">)</tspan></text>
+
+  <!-- Tet modes -->
+  <text x="236" y="248" class="sans muted">Construction modes (<tspan class="mono" font-size="9">tetrise.h</tspan>):</text>
+  <rect x="236" y="255" width="54" height="17" rx="3.5" class="pill-active"/>
+  <text x="263" y="266.5" class="mono" font-size="8.6" fill="#1e40af" text-anchor="middle">TM_FACE</text>
+  <rect x="294" y="255" width="52" height="17" rx="3.5" class="pill"/>
+  <text x="320" y="266.5" class="mono" font-size="8.6" fill="#334155" text-anchor="middle">TM_EDGE</text>
+  <rect x="350" y="255" width="46" height="17" rx="3.5" class="pill"/>
+  <text x="373" y="266.5" class="mono" font-size="8.3" fill="#334155" text-anchor="middle">TM_VTX*</text>
+  <text x="316" y="287" class="sans muted" text-anchor="middle">Cull |det&#160;<tspan class="math">P</tspan><tspan class="math" font-size="7.3" dy="1.8">i</tspan><tspan dx="2.2" dy="-1.8">|&#160;&#8804;&#160;</tspan><tspan class="math">&#949;</tspan><tspan dx="3.5">&#183;</tspan><tspan dx="3">*<tspan class="mono" font-size="8.4">TM_VERTEX</tspan>, <tspan class="mono" font-size="8.4">TM_VFACE</tspan></tspan></text>
+
+  <!-- Arrow 2 -> 3 -->
+  <line x1="410" y1="180" x2="435" y2="180" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <!-- ===================== STAGE 3: PARAMETRISATION ===================== -->
+  <rect x="438" y="60" width="210" height="240" rx="8" class="stage-box"/>
+  <circle cx="456" cy="79" r="9" fill="#1d4ed8"/>
+  <text x="456" y="82.5" class="sans stage-num" text-anchor="middle">3</text>
+  <text x="472" y="83" class="sans stage-title">Parametrisation</text>
+
+  <!-- Curved manifold -> tangent space schematic -->
+  <g transform="translate(454, 96)">
+    <!-- Tangent plane (Lie algebra) -->
+    <polygon points="88,8 170,2 178,40 96,48" fill="#eff6ff" stroke="#93c5fd" stroke-width="0.95"/>
+    <text x="169" y="14" class="math" font-size="9.5" fill="#1e40af" text-anchor="end">log space</text>
+    <!-- Curved manifold (GL+(3)) -->
+    <path d="M 6,42 Q 46,16 90,34 T 168,54" fill="none" stroke="#334155" stroke-width="1.35"/>
+    <circle cx="34" cy="30" r="2.8" fill="#0f766e"/>
+    <circle cx="118" cy="40" r="2.8" fill="#b45309"/>
+    <circle cx="96" cy="35" r="2.4" fill="#1e293b"/>
+    <text x="16" y="54" class="math-rm" font-size="9" fill="#334155">GL<tspan font-size="7" dy="-3">+</tspan><tspan dy="3">(3)</tspan></text>
+    <!-- log arrows -->
+    <path d="M 35,28 Q 62,8 106,18" fill="none" stroke="#0f766e" stroke-width="1" stroke-dasharray="2.5,2" marker-end="url(#arrow-teal)"/>
+    <path d="M 119,38 Q 130,26 142,24" fill="none" stroke="#b45309" stroke-width="1" stroke-dasharray="2.5,2"/>
+    <circle cx="109" cy="19" r="2.5" fill="#0f766e"/>
+    <circle cx="144" cy="24" r="2.5" fill="#b45309"/>
+    <text x="61" y="10" class="math-rm" font-size="9" fill="#0f766e">log</text>
+  </g>
+
+  <!-- Modes table -->
+  <rect x="450" y="152" width="186" height="106" rx="5" fill="#ffffff" stroke="#cbd5e1" stroke-width="0.9"/>
+  <text x="460" y="168" class="mono" font-size="9.2" font-weight="600" fill="#1e40af">BM_LOG3</text>
+  <text x="515" y="168" class="sans" font-size="9.4" fill="#334155">log&#160;<tspan class="math">G</tspan><tspan class="math" font-size="7.2" dy="1.8">j,i</tspan><tspan dx="4" dy="-1.8">(default)</tspan></text>
+  <line x1="458" y1="175" x2="628" y2="175" stroke="#f1f5f9" stroke-width="1"/>
+
+  <text x="460" y="189" class="mono" font-size="9.2" fill="#0f172a">BM_SRL</text>
+  <text x="515" y="189" class="sans" font-size="9.4" fill="#334155">log&#160;<tspan class="math">S</tspan><tspan class="math" font-size="7.2" dy="1.8">j,i</tspan><tspan dx="1.5" dy="-1.8">,</tspan><tspan dx="3">log&#160;</tspan><tspan class="math">R</tspan><tspan class="math" font-size="7.2" dy="1.8">j,i</tspan></text>
+  <line x1="458" y1="196" x2="628" y2="196" stroke="#f1f5f9" stroke-width="1"/>
+
+  <text x="460" y="210" class="mono" font-size="9.2" fill="#0f172a">BM_SlRL</text>
+  <text x="515" y="210" class="sans" font-size="9.4" fill="#334155"><tspan class="math">S</tspan><tspan class="math" font-size="7.2" dy="1.8">j,i</tspan><tspan dx="1.5" dy="-1.8">,</tspan><tspan dx="3">log&#160;</tspan><tspan class="math">R</tspan><tspan class="math" font-size="7.2" dy="1.8">j,i</tspan></text>
+  <line x1="458" y1="217" x2="628" y2="217" stroke="#f1f5f9" stroke-width="1"/>
+
+  <text x="460" y="231" class="mono" font-size="9.2" fill="#0f172a">BM_SQL</text>
+  <text x="515" y="231" class="sans" font-size="9.4" fill="#334155"><tspan class="math">S</tspan><tspan class="math" font-size="7.2" dy="1.8">j,i</tspan><tspan dx="1.5" dy="-1.8">,</tspan><tspan class="math" dx="3">q</tspan><tspan class="math" font-size="7.2" dy="1.8">j,i</tspan><tspan dx="4" dy="-1.8">(quat of&#160;</tspan><tspan class="math">R</tspan><tspan class="math-rm" font-size="6.8" dy="-3">T</tspan><tspan dx="1" dy="3">)</tspan></text>
+  <line x1="458" y1="238" x2="628" y2="238" stroke="#f1f5f9" stroke-width="1"/>
+
+  <text x="460" y="251.5" class="sans" font-size="8.4" fill="#64748b"><tspan class="mono" font-size="8.2">BM_AFF</tspan>: direct&#160;<tspan class="math">G</tspan><tspan class="math" font-size="6.8" dy="1.5">j,i</tspan><tspan dx="3" dy="-1.5">&#183;</tspan><tspan dx="3">all modes store</tspan><tspan class="math" dx="3">L</tspan><tspan class="math" font-size="6.8" dy="1.5">j,i</tspan></text>
+
+  <!-- Rotation consistency pill -->
+  <rect x="448" y="264" width="190" height="28" rx="4.5" fill="#f0fdfa" stroke="#99f6e4" stroke-width="0.95"/>
+  <text x="543" y="275.5" class="sans" font-size="8.7" font-weight="600" fill="#0f766e" text-anchor="middle">Optional: Rotation Consistency (SRL, SlRL)</text>
+  <text x="543" y="287" class="sans" font-size="8.6" fill="#115e59" text-anchor="middle">BFS over tet adjacency via <tspan class="mono" font-size="8.3">logSOc</tspan></text>
+
+  <!-- Arrow 3 -> 4 -->
+  <line x1="648" y1="180" x2="673" y2="180" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <!-- ===================== STAGE 4: WEIGHTED BLEND ===================== -->
+  <rect x="676" y="60" width="184" height="240" rx="8" class="stage-box"/>
+  <circle cx="694" cy="79" r="9" fill="#0f766e"/>
+  <text x="694" y="82.5" class="sans stage-num" text-anchor="middle">4</text>
+  <text x="710" y="83" class="sans stage-title">Weighted Blend</text>
+
+  <!-- Mini weight bar visual -->
+  <g transform="translate(696, 102)">
+    <text x="0" y="12" class="math" font-size="10" fill="#1d4ed8">w<tspan class="math-rm" font-size="7.5" dy="2">1</tspan></text>
+    <rect x="20" y="3" width="84" height="10" rx="2.5" fill="#e2e8f0"/>
+    <rect x="20" y="3" width="54" height="10" rx="2.5" fill="#3b82f6"/>
+
+    <text x="0" y="30" class="math" font-size="10" fill="#0f766e">w<tspan class="math-rm" font-size="7.5" dy="2">2</tspan></text>
+    <rect x="20" y="21" width="84" height="10" rx="2.5" fill="#e2e8f0"/>
+    <rect x="20" y="21" width="38" height="10" rx="2.5" fill="#0d9488"/>
+
+    <text x="0" y="48" class="math" font-size="10" fill="#b45309">w<tspan class="math-rm" font-size="7.5" dy="2">3</tspan></text>
+    <rect x="20" y="39" width="84" height="10" rx="2.5" fill="#e2e8f0"/>
+    <rect x="20" y="39" width="22" height="10" rx="2.5" fill="#d97706"/>
+
+    <text x="114" y="12" class="mono" font-size="9" fill="#475569">0.64</text>
+    <text x="114" y="30" class="mono" font-size="9" fill="#475569">0.45</text>
+    <text x="114" y="48" class="mono" font-size="9" fill="#475569">0.26</text>
+  </g>
+
+  <!-- Blend formula box -->
+  <rect x="690" y="164" width="156" height="46" rx="5" fill="#ffffff" stroke="#cbd5e1" stroke-width="0.9"/>
+  <text x="768" y="182" class="math-rm" font-size="11.2" fill="#0f172a" text-anchor="middle">&#931;<tspan class="math" font-size="7.8" dy="3">j</tspan><tspan class="math" dx="2.5" dy="-3">w</tspan><tspan class="math" font-size="7.8" dy="2">j</tspan><tspan dx="2" dy="-2">(&#183;)</tspan><tspan class="math" font-size="7.8" dy="2">j,i</tspan></text>
+  <text x="768" y="200" class="sans" font-size="8.8" fill="#475569" text-anchor="middle">+(1&#8722;&#931;<tspan class="math" dx="1">w</tspan><tspan class="math" font-size="7" dy="1.5">j</tspan><tspan dx="1" dy="-1.5">)</tspan><tspan class="math" dx="1">I</tspan><tspan dx="4">for</tspan><tspan class="math" dx="3">S</tspan><tspan dx="1">,</tspan><tspan class="math" dx="2">q</tspan><tspan dx="1">,</tspan><tspan class="math" dx="2">G</tspan><tspan dx="3">(linear)</tspan></text>
+
+  <!-- Map back down arrow -->
+  <line x1="768" y1="210" x2="768" y2="229" stroke="#0f766e" stroke-width="1.25" marker-end="url(#arrow-teal)"/>
+  <text x="774" y="223" class="sans" font-size="8.8" fill="#0f766e">exp / norm</text>
+
+  <!-- Target matrix box -->
+  <rect x="690" y="232" width="156" height="34" rx="5" fill="#f0fdfa" stroke="#5eead4" stroke-width="1"/>
+  <text x="768" y="253" class="math" font-size="11" fill="#0f172a" text-anchor="middle">A<tspan font-size="7.8" dy="2">i</tspan><tspan class="math-rm" dx="3" dy="-2">=&#160;pad(</tspan><tspan dx="0.5">A</tspan><tspan font-size="7.2" dy="2">S,i</tspan><tspan dx="3" dy="-2">A</tspan><tspan font-size="7.2" dy="2">R,i</tspan><tspan class="math-rm" font-size="10" dx="1" dy="-2">,</tspan><tspan dx="3">A</tspan><tspan font-size="7.2" dy="2">L,i</tspan><tspan class="math-rm" font-size="10" dx="1" dy="-2">)</tspan></text>
+
+  <text x="768" y="284" class="sans muted" text-anchor="middle">Default <tspan class="mono" font-size="8.8">BM_LOG3</tspan>:<tspan class="math" dx="3">A</tspan><tspan class="math" font-size="7.2" dy="1.5">S,i</tspan><tspan dx="3" dy="-1.5">=</tspan><tspan class="math" dx="3">I</tspan></text>
+
+  <!-- Arrow 4 -> 5 -->
+  <line x1="860" y1="180" x2="885" y2="180" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <!-- ===================== STAGE 5: ARAP SOLVE & OUTPUT ===================== -->
+  <rect x="888" y="60" width="208" height="240" rx="8" class="stage-box"/>
+  <circle cx="906" cy="79" r="9" fill="#b45309"/>
+  <text x="906" y="82.5" class="sans stage-num" text-anchor="middle">5</text>
+  <text x="922" y="83" class="sans stage-title">ARAP Solve &amp; Output</text>
+
+  <!-- Objective box -->
+  <rect x="902" y="99" width="180" height="58" rx="5" fill="#ffffff" stroke="#cbd5e1" stroke-width="0.9"/>
+  <text x="992" y="116" class="sans" font-size="9.3" font-weight="600" fill="#92400e" text-anchor="middle">Laplacian::ARAPSolve</text>
+  <text x="992" y="133.5" class="math-rm" font-size="10.2" fill="#0f172a" text-anchor="middle">min<tspan class="math" font-size="7.2" dy="2.5">X</tspan><tspan dx="3" dy="-2.5">&#931;</tspan><tspan class="math" font-size="7.2" dy="2">i</tspan><tspan class="math" dx="2" dy="-2">&#969;</tspan><tspan class="math" font-size="7.2" dy="2">i</tspan><tspan dx="3" dy="-2">&#8214;</tspan><tspan class="math" dx="1.5">D</tspan><tspan font-size="6.8" dy="-3.8">1/2</tspan><tspan dy="3.8">(</tspan><tspan class="math">P</tspan><tspan class="math" font-size="7.2" dy="2">i</tspan><tspan font-size="7.2" dy="-5.5">&#8722;1</tspan><tspan class="math" dx="1" dy="3.5">Q&#771;</tspan><tspan class="math" font-size="7.2" dy="2">i</tspan><tspan dx="2.5" dy="-2">&#8722;</tspan><tspan class="math" dx="2.5">A</tspan><tspan class="math" font-size="7.2" dy="2">i</tspan><tspan dx="1" dy="-2">)&#8214;</tspan><tspan font-size="6.8" dy="2.2">F</tspan><tspan font-size="6.6" dy="-5.6">2</tspan></text>
+  <text x="992" y="149" class="sans" font-size="8.6" fill="#64748b" text-anchor="middle">SimplicialLDLT &#183; soft anchor at&#160;<tspan class="math">v</tspan><tspan class="math-rm" font-size="6.8" dy="1.5">0</tspan><tspan dx="3" dy="-1.5">&#183;</tspan><tspan dx="3">+&#955;I</tspan></text>
+
+  <!-- Blended mesh output visual -->
+  <g transform="translate(906, 169)">
+    <polygon points="8,54 48,8 96,42 54,68" fill="#dbeafe" stroke="#1e3a8a" stroke-width="1.2" stroke-linejoin="round"/>
+    <polygon points="48,8 96,42 54,68" fill="#bfdbfe" stroke="#1e3a8a" stroke-width="1" stroke-linejoin="round"/>
+    <line x1="8" y1="54" x2="96" y2="42" stroke="#1e40af" stroke-width="0.7" stroke-dasharray="2.5,2" opacity="0.55"/>
+    <!-- Vertices with energy-like tints -->
+    <circle cx="8" cy="54" r="3" fill="#2563eb"/>
+    <circle cx="48" cy="8" r="3" fill="#dc2626"/>
+    <circle cx="96" cy="42" r="3" fill="#eab308"/>
+    <circle cx="54" cy="68" r="3" fill="#0d9488"/>
+    <!-- Soft anchor indicator -->
+    <rect x="4" y="50" width="8" height="8" fill="none" stroke="#0f172a" stroke-width="0.9"/>
+    <text x="110" y="34" class="sans" font-size="9.5" fill="#0f172a" font-weight="600">Output <tspan class="math">X</tspan></text>
+    <text x="110" y="47" class="sans" font-size="8.6" fill="#64748b">blended</text>
+    <text x="110" y="58" class="sans" font-size="8.6" fill="#64748b">vertices</text>
+  </g>
+
+  <!-- Energy legend bar -->
+  <text x="904" y="264" class="sans" font-size="8.9" fill="#475569">Energy <tspan class="math">E</tspan><tspan class="math" font-size="7" dy="1.5">i</tspan><tspan dx="3" dy="-1.5">(optional):</tspan></text>
+  <rect x="904" y="270" width="120" height="7" rx="3.5" fill="url(#energy-grad)"/>
+  <text x="1030" y="276.5" class="sans" font-size="8.3" fill="#64748b">low &#8594; high</text>
+  <text x="904" y="290" class="sans" font-size="8.4" fill="#64748b">vertex readout via <tspan class="mono" font-size="8.1">makePtsWeightList</tspan></text>
+
+  <!-- ===================== ARAP ITERATION FEEDBACK LOOP ===================== -->
+  <path d="M 992,300 L 992,344 Q 992,354 982,354 L 778,354 Q 768,354 768,344 L 768,304" fill="none" stroke="#0f766e" stroke-width="1.4" marker-end="url(#arrow-teal)"/>
+  <rect x="752" y="322" width="344" height="66" rx="6" fill="#f0fdfa" stroke="#5eead4" stroke-width="1"/>
+  <text x="924" y="338" class="sans" font-size="9.2" font-weight="600" fill="#0f766e" text-anchor="middle">ARAP Refinement (<tspan class="math">K</tspan><tspan dx="2.5">solves,</tspan><tspan class="math" dx="3">K</tspan>&#8722;1 refits; default <tspan class="math">K</tspan>&#160;=&#160;1)</text>
+  <text x="924" y="352" class="mono" font-size="8.1" fill="#115e59" text-anchor="middle">polarHigham((P&#7522;&#8315;&#185;Q&#7522;(X))&#8323;&#215;&#8323;) = S&#7522;&#183;R_fit,&#7522; &#8594; A_R,&#7522; (apex from X)</text>
+  <text x="924" y="365.5" class="sans" font-size="8.5" fill="#115e59" text-anchor="middle">energy:<tspan class="math" dx="3">E</tspan><tspan class="math" font-size="6.8" dy="1.5">i</tspan><tspan dx="2.5" dy="-1.5">=</tspan><tspan class="math-rm" dx="2.5">&#8214;</tspan><tspan class="math" dx="1">S</tspan><tspan class="math" font-size="6.8" dy="1.5">i</tspan><tspan dx="2" dy="-1.5">&#8722;</tspan><tspan class="math" dx="2">A</tspan><tspan class="math" font-size="6.4" dy="1.5">S,i</tspan><tspan class="math-rm" dx="1.5" dy="-1.5">&#8214;</tspan><tspan class="math-rm" font-size="6.6" dy="1.8">F</tspan><tspan class="math-rm" font-size="6.4" dy="-4.8">2</tspan></text>
+  <text x="924" y="379" class="sans" font-size="8.3" fill="#0f766e" text-anchor="middle"><tspan class="mono" font-size="8">BM_LOG3</tspan>/<tspan class="mono" font-size="8">BM_AFF</tspan>: <tspan class="math">A</tspan><tspan class="math" font-size="6.4" dy="1.5">S,i</tspan><tspan dx="2" dy="-1.5">=</tspan><tspan class="math" dx="2">I</tspan>, so refits target pure rotations (stretch dropped)</text>
+
+  <!-- Note box on left side of feedback row -->
+  <rect x="24" y="322" width="706" height="66" rx="6" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1"/>
+  <text x="38" y="341" class="sans" font-size="9.5" fill="#334155"><tspan font-weight="600" fill="#0f172a">Implementation notes:</tspan> Diagonal selector <tspan class="math">D</tspan><tspan dx="2.5">= diag(1, 1, 1, 0)</tspan> (<tspan class="mono" font-size="8.6">transWeight = 0</tspan>), so blended translation <tspan class="math">A</tspan><tspan class="math" font-size="7.1" dy="1.5">L,i</tspan><tspan dx="3.5" dy="-1.5">drops out of the solve</tspan></text>
+  <text x="38" y="357.5" class="sans" font-size="9.5" fill="#334155">and global position is anchored by the vertex-0 soft constraint (square marker) and regularizer <tspan class="math">&#955;</tspan><tspan dx="2">= 10</tspan><tspan font-size="7" dy="-3.5">&#8722;6</tspan><tspan dy="3.5">&#183;#tets.</tspan></text>
+  <text x="38" y="374" class="sans" font-size="9.5" fill="#334155">Tetrahedral weights <tspan class="math">&#969;</tspan><tspan class="math" font-size="7.1" dy="1.5">i</tspan><tspan dx="1.5" dy="-1.5">:</tspan><tspan dx="3">uniform (default) or geometric (triangle area in</tspan><tspan class="mono" font-size="8.4" dx="3">TM_FACE</tspan>, edge length in <tspan class="mono" font-size="8.4">TM_EDGE</tspan>).</text>
+
+  <!-- Footer -->
+  <line x1="24" y1="404" x2="1096" y2="404" stroke="#e2e8f0" stroke-width="1"/>
+  <text x="26" y="422" class="sans muted">Reference: S. Kaji, &#8220;Tetrisation of triangular meshes and its application in shape blending,&#8221; in Mathematical Progress in Expressive Image Synthesis III, Springer, 2016 (arXiv:1601.04816).</text>
+  <text x="1094" y="422" class="sans muted" text-anchor="end">NWayBlender-Standalone &#183; MIT License</text>
+</svg>

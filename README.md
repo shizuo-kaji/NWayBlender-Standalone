@@ -3,6 +3,11 @@
 Standalone C++ application for N-way mesh blending using libigl and Polyscope.
 Ported from the [Maya plugin](https://github.com/shizuo-kaji/NWayBlenderMaya) to be independent of proprietary 3D software.
 
+> **Related interactive browser demos:**\
+> [pose-studio](https://shizuo-kaji.github.io/pose-studio/) · [liemorph](https://shizuo-kaji.github.io/liemorph/) · [AffineLib](https://shizuo-kaji.github.io/AffineLib/)
+
+![N-Way Mesh Blending Pipeline](assets/scheme.svg)
+
 ### Dependencies
 
 - **CMake** 3.15 or higher
@@ -166,12 +171,13 @@ NWayBlender-Standalone/
 
 ## Blend Modes
 
-- **BM_SRL**: Shear-Rotation-Linear decomposition
-- **BM_LOG3**: 3×3 matrix logarithm
-- **BM_LOG4**: 4×4 affine matrix logarithm
-- **BM_SQL**: Quaternion-based rotation + scale
-- **BM_SSE**: Special Similarity Euclidean group
-- **BM_AFF**: Direct affine blending
+- **BM_SRL**: Shear-Rotation-Linear decomposition (`log S`, `log R`)
+- **BM_SlRL**: Linear symmetric part + log rotation (`S`, `log R`)
+- **BM_LOG3**: 3×3 matrix logarithm (`log GL`, default)
+- **BM_SQL**: Quaternion-based rotation + linear symmetric part (`S`, `q`)
+- **BM_AFF**: Direct linear blending (`GL`)
+- **BM_LOG4**: 4×4 affine matrix logarithm (declared in `deformerConst.h` / `blendAff.h`; not implemented in `NWayBlender.cpp`)
+- **BM_SSE**: Special Similarity Euclidean group (declared in `deformerConst.h` / `blendAff.h`; not implemented in `NWayBlender.cpp`)
 
 ## Tet Modes
 
