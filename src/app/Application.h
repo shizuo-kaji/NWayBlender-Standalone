@@ -171,6 +171,12 @@ public:
     void onTetModeChanged(short mode);
 
     /**
+     * @brief Called when area weighting changes
+     * @param enable Whether to weight tetrahedra by area/edge length
+     */
+    void onAreaWeightedChanged(bool enable);
+
+    /**
      * @brief Called when any parameter changes
      */
     void onParameterChanged();

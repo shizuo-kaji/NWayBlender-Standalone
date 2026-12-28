@@ -59,12 +59,44 @@ public:
     /**
      * @brief Set blending parameters
      */
-    void setBlendMode(short mode) { blendMode = mode; needsParametrization = true; }
-    void setTetMode(short mode) { tetMode = mode; needsInitialization = true; }
+    void setBlendMode(short mode) {
+        if (blendMode != mode) {
+            blendMode = mode;
+            needsParametrization = true;
+            numParametrized = 0;
+        }
+    }
+    void setTetMode(short mode) {
+        if (tetMode != mode) {
+            tetMode = mode;
+            needsInitialization = true;
+            needsParametrization = true;
+            numParametrized = 0;
+        }
+    }
     void setNumIterations(short iters) { numIterations = iters; }
-    void setRotationConsistency(bool enable) { rotationConsistency = enable; needsParametrization = true; }
-    void setAreaWeighted(bool enable) { areaWeighted = enable; needsInitialization = true; }
-    void setInitRotation(double angle) { initRotationAngle = angle; }
+    void setRotationConsistency(bool enable) {
+        if (rotationConsistency != enable) {
+            rotationConsistency = enable;
+            needsParametrization = true;
+            numParametrized = 0;
+        }
+    }
+    void setAreaWeighted(bool enable) {
+        if (areaWeighted != enable) {
+            areaWeighted = enable;
+            needsInitialization = true;
+        }
+    }
+    void setInitRotation(double angle) {
+        if (initRotationAngle != angle) {
+            initRotationAngle = angle;
+            if (rotationConsistency) {
+                needsParametrization = true;
+                numParametrized = 0;
+            }
+        }
+    }
 
     /**
      * @brief Initialize the blending engine

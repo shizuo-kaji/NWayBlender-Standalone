@@ -139,7 +139,8 @@ bool Application::initialize() {
         }
     }
 
-    // Setup NWayBlender engine
+    // Setup NWayBlender engine (clear previously loaded meshes before reinitializing)
+    blender.clearMeshes();
     blender.setBlendMode(blendMode);
     blender.setTetMode(tetMode);
     blender.setNumIterations(numIterations);
@@ -304,10 +305,21 @@ void Application::onBlendModeChanged(short mode) {
 }
 
 void Application::onTetModeChanged(short mode) {
-    tetMode = mode;
-    blender.setTetMode(mode);
-    needsInitialization = true;  // Need to rebuild tet structures
-    needsRecompute = true;
+    if (tetMode != mode) {
+        tetMode = mode;
+        blender.setTetMode(mode);
+        needsInitialization = true;  // Need to rebuild tet structures
+        needsRecompute = true;
+    }
+}
+
+void Application::onAreaWeightedChanged(bool enable) {
+    if (areaWeighted != enable) {
+        areaWeighted = enable;
+        blender.setAreaWeighted(enable);
+        needsInitialization = true;  // Need to rebuild ARAP weights
+        needsRecompute = true;
+    }
 }
 
 void Application::onParameterChanged() {

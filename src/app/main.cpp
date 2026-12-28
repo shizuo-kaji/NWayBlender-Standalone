@@ -317,21 +317,27 @@ void callback() {
 
             ImGui::Separator();
 
-            // Blend mode
-            const char* blend_modes[] = { "SRL", "SSE", "SQL", "LOG3", "LOG4", "SlRL", "AFF" };
-            int current_mode = app->blendMode;
-            if (ImGui::Combo("Blend Mode", &current_mode, blend_modes, 7)) {
-                app->onBlendModeChanged((short)current_mode);
+            // Blend mode (map combo indices to implemented BM_* constants)
+            const char* blend_modes[] = { "SRL", "SQL", "LOG3", "SlRL", "AFF" };
+            const short blend_mode_values[] = { BM_SRL, BM_SQL, BM_LOG3, BM_SlRL, BM_AFF };
+            const int num_blend_modes = 5;
+            int current_mode = 2; // fallback: BM_LOG3
+            for (int i = 0; i < num_blend_modes; i++) {
+                if (blend_mode_values[i] == app->blendMode) {
+                    current_mode = i;
+                    break;
+                }
+            }
+            if (ImGui::Combo("Blend Mode", &current_mode, blend_modes, num_blend_modes)) {
+                app->onBlendModeChanged(blend_mode_values[current_mode]);
             }
 
             // Tet mode
             const char* tet_modes[] = { "Face", "Edge", "Vertex", "VFace" };
             int current_tet_mode = app->tetMode;
             if (ImGui::Combo("Tet Mode", &current_tet_mode, tet_modes, 4)) {
-                app->tetMode = (short)current_tet_mode;
-                app->onParameterChanged();
+                app->onTetModeChanged((short)current_tet_mode);
                 std::cout << "Tet mode changed to: " << tet_modes[current_tet_mode] << std::endl;
-                std::cout << "Note: Changing tet mode requires reloading meshes" << std::endl;
             }
 
             ImGui::Separator();
@@ -351,8 +357,7 @@ void callback() {
 
             bool areaWeighted = app->areaWeighted;
             if (ImGui::Checkbox("Area Weighted", &areaWeighted)) {
-                app->areaWeighted = areaWeighted;
-                app->onParameterChanged();
+                app->onAreaWeightedChanged(areaWeighted);
             }
 
             ImGui::Separator();
@@ -368,6 +373,7 @@ void callback() {
                 float visMult = (float)app->visualizationMultiplier;
                 if (ImGui::SliderFloat("Energy Multiplier", &visMult, 0.1f, 10.0f)) {
                     app->visualizationMultiplier = (double)visMult;
+                    app->onParameterChanged();
                 }
             }
 

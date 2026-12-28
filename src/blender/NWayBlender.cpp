@@ -109,6 +109,7 @@ bool NWayBlender::initialize() {
 
     // Build tetrahedral structure from base mesh
     faceList = baseMesh.faceList;
+    vertexList = baseMesh.vertexList;
     int dim = MeshUtils::buildTetStructure(tetMode, pts, solver.tetList, faceList,
                                           edgeList, vertexList, solver.tetMatrix, solver.tetWeight);
 
@@ -360,10 +361,14 @@ bool NWayBlender::computeBlend(const std::vector<double>& weights,
     L.resize(numMesh);
 
     // Parametrize any new or modified blend meshes
+    if (needsParametrization) {
+        numParametrized = 0;
+    }
     for (int j = numParametrized; j < numMesh; j++) {
         parametrizeBlendMesh(j);
     }
     numParametrized = numMesh;
+    needsParametrization = false;
 
     // Blend transformations
     std::vector<Matrix3d> AR(solver.numTet);
