@@ -25,7 +25,7 @@ sudo apt-get install cmake libeigen3-dev
 ### 2. Get External Libraries
 
 ```bash
-cd /Users/kaji/Library/CloudStorage/Dropbox/maple/mayac/NWayBlender-Standalone/external
+mkdir -p external && cd external
 
 # Clone libigl
 git clone https://github.com/libigl/libigl.git

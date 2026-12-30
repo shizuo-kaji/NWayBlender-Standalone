@@ -1,0 +1,17 @@
+# Build and external dependencies
+build/
+external/
+
+# Local research notes and agent files
+/research/
+/.claude/
+/.codex/
+/.serena/
+**/.codex_work/
+**/AGENTS.md
+**/agents.md
+CLAUDE.md
+GEMINI.md
+**/HANDOFF.md
+.DS_Store
+desktop.ini
